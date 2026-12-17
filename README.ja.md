@@ -34,6 +34,8 @@
   </p>
 </div>
 
+> [DSH V4 ローカルプラグイン](./plugins/dsh-v4/README.md) · ModelScope の無料枠で DeepSeek V4 Pro を利用できます。Hermes、OpenMausBot、Codex、Pachat のローカルエージェント、豆包デスクトップ版に対応。
+
 <p align="center">
   <img src="./assets/hero.en.png" alt="dsh-jailbreak-workflow ヒーロープレビュー" width="100%">
 </p>

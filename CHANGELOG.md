@@ -2,6 +2,12 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+### Added
+
+- 新增可独立安装的 DSH V4 本地插件，支持离线预览整卷计划并通过魔搭额度调用 DeepSeek V4 Pro，需自行配置令牌。
+
 ## [1.3.0] - 2026-12-16
 
 升级保留本机已有工作流、版本、模型配置与实例记录，无需迁移。

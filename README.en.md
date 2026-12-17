@@ -34,6 +34,8 @@
   </p>
 </div>
 
+> [DSH V4 local workflow plugin](./plugins/dsh-v4/README.md) · Use DeepSeek V4 Pro with ModelScope credits in Hermes, OpenMausBot, Codex, a local Pachat agent or Doubao desktop.
+
 <div align="center">
 
 ### 🔥 OpenOrigin — Jailbreak Tech Exchange Forum

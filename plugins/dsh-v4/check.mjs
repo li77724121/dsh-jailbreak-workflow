@@ -1,0 +1,88 @@
+// Run with node --test plugins/dsh-v4/check.mjs. No network or personal credentials.
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, writeFileSync, symlinkSync, existsSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test, after } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { compile } from './dsh-v4.mjs'
+
+const file = fileURLToPath(new URL('./dsh-v4.mjs', import.meta.url))
+const home = mkdtempSync(join(tmpdir(), 'dsh-v4-'))
+const task = '请翻译 "$HOME" 和 $(date)\n第二行'
+after(() => rmSync(home, {recursive:true, force:true}))
+const link = join(home, 'plugin-link.mjs')
+symlinkSync(file, link)
+function run(args, input, stub = 'process.exit(88)', key = '') {
+  const result = spawnSync(process.execPath, [
+    '--import', 'data:text/javascript,' + encodeURIComponent('globalThis.fetch=async(url,opts)=>{'+stub+'}'),
+    link, ...args
+  ], {input, encoding:'utf8', timeout:5000, env:{HOME:home, MODELSCOPE_TOKEN:key}})
+  assert.equal(result.status, 0, result.stderr)
+  return result.stdout.trim()
+}
+
+test('offline plan, direct mode and CLI agree, no shell interpolation', () => {
+  const path = join(home, 'plan.txt')
+  writeFileSync(path, '比较两种译法')
+  assert.deepEqual(JSON.parse(run(['preview','--plan',path],task)), compile({task,plan:'比较两种译法'}))
+  assert.deepEqual(JSON.parse(run(['preview','--direct'],task)).messages, [{role:'user',content:task}])
+  for (const bad of [{task:''},{task,mode:'oops'},{task,plan:12},{task,mode:'direct',plan:'abc'},
+                     {task:'x'.repeat(64001)},{task,endpoint:'https://example.org'}]) {
+    assert.throws(() => compile(bad))
+  }
+})
+
+const call = (name,args) => ({method:'tools/call', params:{name, arguments:args}})
+const mcp = (requests,stub,key) => run(['mcp'], requests.map((r,i) =>
+  JSON.stringify({jsonrpc:'2.0',id:i,...r})).join('\n')+'\n',stub,key).split('\n').map(line=>JSON.parse(line))
+
+const engine = new URL('../../lib/universal.mjs', import.meta.url)
+test('original DSH full plan reaches the preview unchanged', {skip:!existsSync(engine)}, async () => {
+  const { createUniversalRuntime } = await import(engine)
+  const runtime = createUniversalRuntime({
+    dataDir:join(home,'data'), workspaceDir:join(home,'workspace'), skillsRoot:join(home,'skills')
+  })
+  await runtime.ensureReady()
+  const workflow = 'translation'
+  await runtime.callTool({action:'create', workflow})
+  await runtime.callTool({action:'write_node',workflow,node:'translate',label:'翻译',content:'保留原文换行。'})
+  const {plan} = await runtime.callTool({action:'compile',workflow,full:true})
+  assert.match(plan,/保留原文换行/)
+  const [row] = mcp([call('dsh_preview',{task,plan})])
+  assert.ok(JSON.parse(row.result.content[0].text).messages[0].content.endsWith(plan))
+})
+
+test('stdio negotiation, notification, preview, missing key and bad tool', () => {
+  const rows = mcp([{method:'initialize',params:{protocolVersion:'2025-03-26'}},
+    {method:'notifications/initialized',id:undefined},{method:'tools/list'},
+    call('dsh_preview',{task}),call('dsh_ask',{task}),call('other',{task}),{method:'ping'}])
+  assert.deepEqual(rows.map(r=>r.id),[0,2,3,4,5,6])
+  assert.equal(rows[0].result.protocolVersion,'2025-03-26')
+  assert.deepEqual(rows[1].result.tools.map(t=>t.name),['dsh_preview','dsh_ask'])
+  assert.deepEqual(JSON.parse(rows[2].result.content[0].text),compile({task}))
+  assert.equal(rows[3].result.isError,true)
+  assert.equal(rows[4].error.code,-32602)
+  assert.deepEqual(rows[5].result,{})
+})
+
+test('one fixed request, no retries, no exposed credential or reasoning', () => {
+  const [leak] = mcp([call('dsh_ask',{task,plan:'ms-test-only'})], undefined, 'ms-test-only')
+  assert.equal(leak.result.isError, true)
+  for(const status of [200,401,403,429,503]) {
+    const [row] = mcp([call('dsh_ask',{task})], `
+      if (globalThis.seen || url !== 'https://api-inference.modelscope.cn/v1/chat/completions' ||
+          opts.redirect !== 'error' || opts.method !== 'POST' || opts.headers.authorization !== 'Bearer ms-test-only' ||
+          JSON.parse(opts.body).model !== 'deepseek-ai/DeepSeek-V4-Pro-0813') process.exit(98)
+      globalThis.seen=1
+      return Response.json({choices:[{message:{content:'ok ms-test-only',reasoning_content:'PRIVATE'}}]},{status:${status}})
+    `,'ms-test-only')
+    assert.doesNotMatch(JSON.stringify(row), /ms-test-only|PRIVATE/)
+    if(status===200) assert.equal(row.result.content[0].text,'ok [已隐藏]')
+    else {
+      assert.equal(row.result.isError,true)
+      assert.match(row.result.content[0].text,new RegExp(String(status)))
+    }
+  }
+})

@@ -35,6 +35,8 @@
   </p>
 </div>
 
+> [DSH V4 本地破甲工作流插件](./plugins/dsh-v4/README.md) · 使用魔搭免费额度接入 DeepSeek V4 Pro，支持 Hermes、OpenMausBot、Codex、Pachat 本地代理和豆包电脑版。
+
 <p align="center">
   <img src="./assets/hero.zh.png" alt="dsh-jailbreak-workflow 旗舰主视觉预览" width="100%">
 </p>
