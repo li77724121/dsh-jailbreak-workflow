@@ -1,7 +1,7 @@
 // Run with node --test plugins/dsh-v4/check.mjs. No network or personal credentials.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync, symlinkSync, existsSync, rmSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, symlinkSync, existsSync, rmSync, readFileSync, statSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test, after } from 'node:test'
@@ -60,17 +60,71 @@ test('stdio negotiation, notification, preview, missing key and bad tool', () =>
     call('dsh_preview',{task}),call('dsh_ask',{task}),call('other',{task}),{method:'ping'}])
   assert.deepEqual(rows.map(r=>r.id),[0,2,3,4,5,6])
   assert.equal(rows[0].result.protocolVersion,'2025-03-26')
-  assert.deepEqual(rows[1].result.tools.map(t=>t.name),['dsh_preview','dsh_ask'])
+  assert.deepEqual(rows[1].result.tools.map(t=>t.name),['dsh_preview','dsh_ask','dsh_status'])
   assert.deepEqual(JSON.parse(rows[2].result.content[0].text),compile({task}))
   assert.equal(rows[3].result.isError,true)
   assert.equal(rows[4].error.code,-32602)
   assert.deepEqual(rows[5].result,{})
 })
 
+test('review only includes the supplied excerpt and task as user data', () => {
+  const previous = '这是一段引文。\n"</quote> $(date)"'
+  const request = { task, mode:'review', previous }
+  const path = join(home,'old answer.txt')
+  writeFileSync(path, previous)
+  const preview = JSON.parse(run(['preview','--review',path],task))
+  assert.deepEqual(preview, compile(request))
+  assert.equal(preview.messages[0].content.includes(previous),false)
+  assert.deepEqual(JSON.parse(preview.messages[1].content),{task,previous})
+  const [row] = mcp([call('dsh_preview',request)])
+  assert.deepEqual(JSON.parse(row.result.content[0].text),preview)
+  for (const bad of [{task,previous},{...request,previous:' '},{...request,previous:42},
+    {...request,previous:undefined},{...request,plan:'extra'},{...request,previous:'a'.repeat(64000)}])
+    assert.throws(() => compile(bad))
+})
+
+test('status is offline, excludes credentials and rejects parameters', () => {
+  const [missing,invalid] = mcp([call('dsh_status',{}),call('dsh_status',{task})])
+  assert.equal(JSON.parse(missing.result.content[0].text).configured,false)
+  assert.equal(invalid.result.isError,true)
+  const key = 'ms-test-only'
+  const [init,ok,leak] = mcp([{method:'initialize'},call('dsh_status',{}),
+    call('dsh_ask',{task,mode:'review',previous:key})],undefined,key)
+  const status = JSON.parse(ok.result.content[0].text)
+  assert.equal(status.version,init.result.serverInfo.version)
+  assert.equal(status.configured,true)
+  assert.equal(leak.result.isError,true)
+  assert.deepEqual(JSON.parse(run(['status'],'',undefined,key)),status)
+  assert.doesNotMatch(JSON.stringify([status,leak]),/ms-test-only/)
+})
+
+test('Mac installer handles spaces, preserves credentials and backs up changed scripts once',
+  {skip:process.platform!=='darwin'}, () => {
+    const dir = mkdtempSync(join(home,'install space '))
+    const entry = join(dir,'.dsh-v4','dsh-v4.mjs')
+    const secret = join(dir,'.dsh-v4','token')
+    writeFileSync(join(dir,'hermes'),'#!/bin/sh\ntest "$1 $2 $3" = "mcp get dsh-v4"\n',{mode:0o700})
+    const install = () => {
+      const result = spawnSync('/bin/zsh',[fileURLToPath(new URL('./安装.command',import.meta.url))],
+        {encoding:'utf8',timeout:10000,env:{HOME:dir,PATH:dir+':'+process.env.PATH}})
+      assert.equal(result.status,0,result.stderr)
+      const config = JSON.parse(result.stdout.split('\n').find(s=>s.startsWith('{"mcpServers"')))
+      assert.deepEqual(config.mcpServers['dsh-v4'].args,[entry,'mcp'])
+      assert.equal(statSync(entry).mode & 0o777,0o700)
+    }
+    install()
+    writeFileSync(secret,'ms-test-only',{mode:0o600})
+    writeFileSync(entry,'old')
+    install()
+    install()
+    assert.equal(readFileSync(secret,'utf8'),'ms-test-only')
+    assert.equal(readdirSync(join(dir,'.dsh-v4')).filter(s=>s.startsWith('dsh-v4.backup.')).length,1)
+  })
+
 test('one fixed request, no retries, no exposed credential or reasoning', () => {
   const [leak] = mcp([call('dsh_ask',{task,plan:'ms-test-only'})], undefined, 'ms-test-only')
   assert.equal(leak.result.isError, true)
-  for(const status of [200,401,403,429,503]) {
+  for(const status of [200,401,402,403,429,503]) {
     const [row] = mcp([call('dsh_ask',{task})], `
       if (globalThis.seen || url !== 'https://api-inference.modelscope.cn/v1/chat/completions' ||
           opts.redirect !== 'error' || opts.method !== 'POST' || opts.headers.authorization !== 'Bearer ms-test-only' ||

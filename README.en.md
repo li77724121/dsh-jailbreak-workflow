@@ -34,7 +34,7 @@
   </p>
 </div>
 
-> [DSH V4 local workflow plugin](./plugins/dsh-v4/README.md) · Use DeepSeek V4 Pro with ModelScope credits in Hermes, OpenMausBot, Codex, a local Pachat agent or Doubao desktop.
+> [Download DSH V4 1.1.0 for Mac](https://github.com/li77724121/dsh-jailbreak-workflow/releases/download/dsh-v4-1.1.0/dsh-v4-macos-1.1.0.zip) · [Setup](./plugins/dsh-v4/README.md) · Preview requests and review possible false refusals with DeepSeek V4 Pro using ModelScope credits in Hermes, OpenMausBot, Codex, a local Pachat agent or Doubao desktop.
 
 <div align="center">
 
