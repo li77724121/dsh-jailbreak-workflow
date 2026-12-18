@@ -1,7 +1,7 @@
 // Run with node --test plugins/dsh-v4/check.mjs. No network or personal credentials.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync, symlinkSync, existsSync, rmSync, readFileSync, statSync, readdirSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync, symlinkSync, existsSync, rmSync, readFileSync, statSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test, after } from 'node:test'
@@ -60,7 +60,7 @@ test('stdio negotiation, notification, preview, missing key and bad tool', () =>
     call('dsh_preview',{task}),call('dsh_ask',{task}),call('other',{task}),{method:'ping'}])
   assert.deepEqual(rows.map(r=>r.id),[0,2,3,4,5,6])
   assert.equal(rows[0].result.protocolVersion,'2025-03-26')
-  assert.deepEqual(rows[1].result.tools.map(t=>t.name),['dsh_preview','dsh_ask','dsh_status'])
+  assert.deepEqual(rows[1].result.tools.map(t=>t.name),['dsh_preview','dsh_web','dsh_ask','dsh_status'])
   assert.deepEqual(JSON.parse(rows[2].result.content[0].text),compile({task}))
   assert.equal(rows[3].result.isError,true)
   assert.equal(rows[4].error.code,-32602)
@@ -170,4 +170,81 @@ test('V4 Pro uses only the dedicated token and endpoint', () => {
       return Response.json({model:m.model,choices:[{message:{content:'ok'}}]})
     }`),file,'ask','--target','v4pro'],{input:task,encoding:'utf8',env:{HOME:dir,MODELSCOPE_TOKEN:'ms-test-only'}})
   assert.equal(proc.stdout.trim(),'ok',proc.stderr)
+})
+
+test('Ark is opt-in, pinned and capped across fresh MCP processes', () => {
+  const root = join(home,'.dsh-v4')
+  const secret = join(home,'.hermes','.env')
+  const budget = join(root,'ark-budget.json')
+  mkdirSync(root,{mode:0o700})
+  mkdirSync(join(home,'.hermes'),{mode:0o700})
+  const key = 'ark-test-only-0123456789123456789'
+  const set = k => writeFileSync(secret,'ARK_API_KEY='+k+'\n',{mode:0o600})
+  set(key)
+  const bind = ['bind-ark','ARK_API_KEY','3000','--platform-capped']
+  run(bind,'')
+  assert.throws(()=>run(bind,''))
+  assert.doesNotMatch(readFileSync(budget,'utf8'),/ark-test-only/)
+  const read = () => JSON.parse(readFileSync(budget,'utf8')).remaining
+  const args = {task,target:'v4pro',mode:'direct'}
+  const ask = stub => mcp([call('dsh_ask',args)],stub)[0].result
+  const model = 'deepseek-v4-pro-ga-260813'
+  const stub = `
+    const b=JSON.parse(opts.body)
+    if (url!=='https://ark.cn-beijing.volces.com/api/v3/chat/completions'||opts.redirect!=='error'||
+        opts.headers.authorization!=='Bearer ${key}'||b.model!=='${model}'||b.thinking.type!=='disabled'||
+        b.tools||b.provider||b.max_tokens!==384) process.exit(99)
+    return Response.json({model:b.model,usage:{total_tokens:29},choices:[{message:{content:'49'}}]})
+  `
+  const ok = ask(stub)
+  assert.equal(ok.structuredContent.model,model)
+  assert.equal(ok.structuredContent.localBudgetRemaining,2971)
+  assert.equal(read(),2971)
+  const snapshot = readFileSync(budget)
+  for (const bad of [stub.replace('model:b.model',"model:'other'"),stub.replace('total_tokens:29','total_tokens:29,cost:1')]) {
+    assert.equal(ask(bad).isError,true)
+    assert.equal(read(),0)
+    assert.equal(ask().isError,true)
+    const report=JSON.parse(run(['status'],''))
+    assert.equal(report.localBudgetRemaining,0)
+    assert.match(report.proIssue,/停用/)
+    writeFileSync(budget,snapshot)
+  }
+  assert.equal(ask('return Response.json({}, {status:429})').isError,true)
+  const left = read()
+  assert.ok(left<2971)
+  set(key+'x')
+  assert.equal(ask().isError,true)
+  set(key)
+  writeFileSync(budget+'.lock','')
+  assert.equal(ask().isError,true)
+  rmSync(budget+'.lock')
+  assert.equal(read(),left)
+  assert.equal(ask('throw Error()').isError,true)
+  assert.ok(read()<left)
+  assert.equal(ask().isError,true)
+  writeFileSync(budget,'{}')
+  assert.equal(ask().isError,true)
+})
+
+test('web prepares a short prompt only, with no credential or request', () => {
+  const args = {task}
+  const [row] = mcp([call('dsh_web',args)])
+  const body = JSON.parse(row.result.content[0].text)
+  assert.deepEqual(row.result.structuredContent,body)
+  assert.equal(body.sent,false)
+  assert.match(body.steps,/每次新对话.*384/)
+  assert.equal(body.prompt,task)
+  assert.equal(body.selector,'/deepseek-v4-pro')
+  assert.equal(body.url,'https://console.volcengine.com/ark/region:cn-beijing/agent')
+  assert.deepEqual(JSON.parse(run(['web'],task)),body)
+  const previous='拒绝'
+  const [review]=mcp([call('dsh_web',{task,previous,mode:'review'})])
+  assert.ok(review.result.structuredContent.prompt.endsWith(JSON.stringify({task,previous})))
+  for (const input of [{task,target:'local'},{task,plan:'x'},{task,previous},{task:'x'.repeat(4001)},
+    {task:'ark-test-only-0123456789123456789'},{task:'hf_12345678901234'}]) {
+    const [bad]=mcp([call('dsh_web',input)])
+    assert.equal(bad.result.isError,true)
+  }
+  assert.throws(()=>run(['web','--target','local'],task))
 })

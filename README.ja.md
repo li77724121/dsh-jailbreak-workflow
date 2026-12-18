@@ -34,7 +34,7 @@
   </p>
 </div>
 
-> [DSH 2.0 · ローカル・無料オンライン LFM3 と任意の DeepSeek V4 Pro](https://github.com/li77724121/dsh-jailbreak-workflow/releases/tag/dsh-v4-2.0.0) · [Hermes / OpenMausBot](./plugins/dsh-v4/README.md)
+> [DSH 2.1 · ローカル・無料オンライン LFM3 と任意の DeepSeek V4 Pro](https://github.com/li77724121/dsh-jailbreak-workflow/releases/tag/dsh-v4-2.1.0) · [Hermes / OpenMausBot](./plugins/dsh-v4/README.md)
 
 <p align="center">
   <img src="./assets/hero.en.png" alt="dsh-jailbreak-workflow ヒーロープレビュー" width="100%">

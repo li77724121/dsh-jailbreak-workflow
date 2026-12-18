@@ -64,4 +64,4 @@ if (existing) {
   console.log(JSON.stringify({ mcpServers: { 'dsh-v4': { command, args: [file, 'mcp'] } } }))
 }
 NODE
-print '首次使用请双击「配置免费模型.command」。在新会话中说「用 dsh_status 检查配置」。'
+print 'V4 Pro 网页体验可在新会话里说「用 dsh_web 在方舟网页免费问 V4 Pro」。需已登录浏览器。按需配置 API，运行 dsh_status 检查。'
