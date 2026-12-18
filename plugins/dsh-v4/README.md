@@ -1,12 +1,19 @@
-# DSH 2.1 · Hermes / OpenMausBot
+# DSH 2.2 · Hermes / OpenMausBot
 
-[下载插件](https://github.com/li77724121/dsh-jailbreak-workflow/releases/tag/dsh-v4-2.1.0) · [本机 LFM3 模型包](https://github.com/li77724121/dsh-jailbreak-workflow/releases/tag/dsh-v4-2.0.0)。保留 dsh-v4 服务名。2.0 更改了默认在线服务，升级后请检查数据发送目标。插件 API 每次仅请求一次，最多生成 384 token，无自动重试、无模型回退。复核用于纠正误读，不能改变模型权重或保证解除拒答。
+[下载插件](https://github.com/li77724121/dsh-jailbreak-workflow/releases/tag/dsh-v4-2.2.0) · [本机 LFM3 模型包](https://github.com/li77724121/dsh-jailbreak-workflow/releases/tag/dsh-v4-2.0.0)。保留 dsh-v4 服务名。2.0 更改了默认在线服务，升级后请检查数据发送目标。插件 API 每次仅请求一次，最多生成 384 token，无自动重试、无模型回退。复核用于纠正误读，不能改变模型权重或保证解除拒答。
 
 | dsh_ask 的 target | 推理方式 | 准备 |
 |---|---|---|
 | local | 本机 Ollama 的 LFM3 1.7B Q4_K_M | 安装下方模型包，无需密钥 |
 | free（默认） | [OpenRouter 免费 LFM3](https://openrouter.ai/liquid/lfm-3-1.7b:free) | [个人密钥](https://openrouter.ai/settings/keys)，限制价格为零，核对回执，限流即停 |
+| nemotron | [NVIDIA Nemotron 3.5 Super VL 免费版](https://openrouter.ai/nvidia/nemotron-3.5-super-vl:free) | 使用相同的 OpenRouter 个人密钥和零价限制，只接受文本。 |
 | v4pro | DeepSeek V4 Pro 正式版 | 显式绑定方舟时仅走方舟，否则仅走[魔搭](https://modelscope.cn/my/myaccesstoken)。均消耗对应账号额度。 |
+
+## 使用免费 Nemotron
+
+安装插件并配置 OpenRouter 密钥后，在 Hermes 或 OpenMausBot 中说「用 dsh_ask，target=nemotron，简答 47+58」。终端可用 `printf '%s' '47+58' | ~/.dsh-v4/dsh-v4.mjs ask --target nemotron --direct`。默认不启用额外推理，最多生成 384 tokens。不会把 V4 Pro 请求自动改发给这个模型。
+
+[官方 GitHub 指南](https://github.com/NVIDIA-NeMo/Nemotron/tree/main/usage-cookbook/Nemotron-3.5-Super-VL)介绍了模型的多模态能力。插件仅转交指定文本，输入上限仍为 64000 个字符。图片、原生工具调用和长上下文需要客户端直接使用模型 ID `nvidia/nemotron-3.5-super-vl:free`。免费服务可能限流或暂停。
 
 ## 使用 DeepSeek V4 Pro
 

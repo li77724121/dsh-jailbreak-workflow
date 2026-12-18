@@ -35,7 +35,7 @@
   </p>
 </div>
 
-> [DSH 2.1 · 方舟或魔搭 DeepSeek V4 Pro、本机与免费在线 LFM3](https://github.com/li77724121/dsh-jailbreak-workflow/releases/tag/dsh-v4-2.1.0) · [Hermes / OpenMausBot](./plugins/dsh-v4/README.md)
+> [DSH 2.2 · Nemotron 3.5 Super VL · 方舟或魔搭 DeepSeek V4 Pro、本机与免费在线 LFM3](https://github.com/li77724121/dsh-jailbreak-workflow/releases/tag/dsh-v4-2.2.0) · [Hermes / OpenMausBot](./plugins/dsh-v4/README.md)
 
 <p align="center">
   <img src="./assets/hero.zh.png" alt="dsh-jailbreak-workflow 旗舰主视觉预览" width="100%">

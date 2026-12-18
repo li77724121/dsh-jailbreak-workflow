@@ -6,6 +6,7 @@
 
 ### Added
 
+- DSH 插件 2.2 可以按需调用 OpenRouter 的 Nemotron 3.5 Super VL 免费文本通道，校验返回模型与零费用。
 - DSH 插件 2.1 新增方舟网页提问指引，可按需绑定火山方舟 DeepSeek V4 Pro 正式版，新增本机用量上限和密钥变更检查。
 - DSH 插件 2.0 支持本机和免费在线 LFM3，默认由魔搭改为 OpenRouter，需要配置免费密钥，指定 v4pro 才使用魔搭额度。
 

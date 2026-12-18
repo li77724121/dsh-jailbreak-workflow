@@ -34,7 +34,7 @@
   </p>
 </div>
 
-> [DSH 2.1 · Local and free online LFM3, optional DeepSeek V4 Pro](https://github.com/li77724121/dsh-jailbreak-workflow/releases/tag/dsh-v4-2.1.0) · [Hermes / OpenMausBot](./plugins/dsh-v4/README.md)
+> [DSH 2.2 · Nemotron 3.5 Super VL · Local and free online LFM3, optional DeepSeek V4 Pro](https://github.com/li77724121/dsh-jailbreak-workflow/releases/tag/dsh-v4-2.2.0) · [Hermes / OpenMausBot](./plugins/dsh-v4/README.md)
 
 <div align="center">
 

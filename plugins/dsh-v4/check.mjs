@@ -248,3 +248,22 @@ test('web prepares a short prompt only, with no credential or request', () => {
   }
   assert.throws(()=>run(['web','--target','local'],task))
 })
+
+test('Nemotron is explicit and free-only, checks the returned identity and cost', () => {
+  const model = 'nvidia/nemotron-3.5-super-vl:free'
+  const args = {task,target:'nemotron',mode:'direct'}
+  const body = compile(args)
+  assert.equal(body.model,model)
+  assert.deepEqual(body.provider,compile({task}).provider)
+  assert.equal(body.reasoning.enabled,false)
+  assert.deepEqual(JSON.parse(run(['preview','--target','nemotron','--direct'],task)),body)
+  for (const [id,cost,expected] of [[model,0,true],[model,1,false],[model,undefined,false],[compile({task}).model,0,false]]) {
+    const result = {model:id,usage:{cost},choices:[{message:{content:'23'}}]}
+    const [row] = mcp([call('dsh_ask',args)],`
+      if (url!=='https://openrouter.ai/api/v1/chat/completions'||JSON.parse(opts.body).model!=='${model}') process.exit(98)
+      return Response.json(${JSON.stringify(result)})
+    `,'sk-or-test-only-fake')
+    if (expected) assert.equal(row.result.structuredContent.answer,'23')
+    else assert.equal(row.result.isError,true)
+  }
+})
