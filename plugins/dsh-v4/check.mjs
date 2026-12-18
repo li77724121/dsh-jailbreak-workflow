@@ -18,7 +18,7 @@ function run(args, input, stub = 'process.exit(88)', key = '') {
   const result = spawnSync(process.execPath, [
     '--import', 'data:text/javascript,' + encodeURIComponent('globalThis.fetch=async(url,opts)=>{'+stub+'}'),
     link, ...args
-  ], {input, encoding:'utf8', timeout:5000, env:{HOME:home, MODELSCOPE_TOKEN:key}})
+  ], {input, encoding:'utf8', timeout:5000, env:{HOME:home, OPENROUTER_API_KEY:key}})
   assert.equal(result.status, 0, result.stderr)
   return result.stdout.trim()
 }
@@ -87,7 +87,7 @@ test('status is offline, excludes credentials and rejects parameters', () => {
   const [missing,invalid] = mcp([call('dsh_status',{}),call('dsh_status',{task})])
   assert.equal(JSON.parse(missing.result.content[0].text).configured,false)
   assert.equal(invalid.result.isError,true)
-  const key = 'ms-test-only'
+  const key = 'sk-or-test-only-fake'
   const [init,ok,leak] = mcp([{method:'initialize'},call('dsh_status',{}),
     call('dsh_ask',{task,mode:'review',previous:key})],undefined,key)
   const status = JSON.parse(ok.result.content[0].text)
@@ -95,7 +95,7 @@ test('status is offline, excludes credentials and rejects parameters', () => {
   assert.equal(status.configured,true)
   assert.equal(leak.result.isError,true)
   assert.deepEqual(JSON.parse(run(['status'],'',undefined,key)),status)
-  assert.doesNotMatch(JSON.stringify([status,leak]),/ms-test-only/)
+  assert.doesNotMatch(JSON.stringify([status,leak]),/sk-or-test-only-fake/)
 })
 
 test('Mac installer handles spaces, preserves credentials and backs up changed scripts once',
@@ -113,30 +113,61 @@ test('Mac installer handles spaces, preserves credentials and backs up changed s
       assert.equal(statSync(entry).mode & 0o777,0o700)
     }
     install()
-    writeFileSync(secret,'ms-test-only',{mode:0o600})
+    writeFileSync(secret,'sk-or-test-only-fake',{mode:0o600})
     writeFileSync(entry,'old')
     install()
     install()
-    assert.equal(readFileSync(secret,'utf8'),'ms-test-only')
+    assert.equal(readFileSync(secret,'utf8'),'sk-or-test-only-fake')
     assert.equal(readdirSync(join(dir,'.dsh-v4')).filter(s=>s.startsWith('dsh-v4.backup.')).length,1)
   })
 
 test('one fixed request, no retries, no exposed credential or reasoning', () => {
-  const [leak] = mcp([call('dsh_ask',{task,plan:'ms-test-only'})], undefined, 'ms-test-only')
+  const [leak] = mcp([call('dsh_ask',{task,plan:'sk-or-test-only-fake'})], undefined, 'sk-or-test-only-fake')
   assert.equal(leak.result.isError, true)
   for(const status of [200,401,402,403,429,503]) {
     const [row] = mcp([call('dsh_ask',{task})], `
-      if (globalThis.seen || url !== 'https://api-inference.modelscope.cn/v1/chat/completions' ||
-          opts.redirect !== 'error' || opts.method !== 'POST' || opts.headers.authorization !== 'Bearer ms-test-only' ||
-          JSON.parse(opts.body).model !== 'deepseek-ai/DeepSeek-V4-Pro-0813') process.exit(98)
+      if (globalThis.seen || url !== 'https://openrouter.ai/api/v1/chat/completions' ||
+          opts.redirect !== 'error' || opts.method !== 'POST' || opts.headers.authorization !== 'Bearer sk-or-test-only-fake' ||
+          JSON.parse(opts.body).model !== 'liquid/lfm-3-1.7b:free') process.exit(98)
       globalThis.seen=1
-      return Response.json({choices:[{message:{content:'ok ms-test-only',reasoning_content:'PRIVATE'}}]},{status:${status}})
-    `,'ms-test-only')
-    assert.doesNotMatch(JSON.stringify(row), /ms-test-only|PRIVATE/)
+      return Response.json({model:'liquid/lfm-3-1.7b:free',usage:{cost:0},choices:[{message:{content:'ok sk-or-test-only-fake',reasoning_content:'PRIVATE'}}]},{status:${status}})
+    `,'sk-or-test-only-fake')
+    assert.doesNotMatch(JSON.stringify(row), /sk-or-test-only-fake|PRIVATE/)
     if(status===200) assert.equal(row.result.content[0].text,'ok [已隐藏]')
     else {
       assert.equal(row.result.isError,true)
       assert.match(row.result.content[0].text,new RegExp(String(status)))
     }
   }
+})
+
+test('short single requests with explicit routing and no paid fallback', () => {
+  const free=compile({task})
+  assert.equal(free.max_tokens,384)
+  assert.deepEqual(free.provider,{max_price:{prompt:0,completion:0,request:0},allow_fallbacks:false})
+  assert.throws(()=>compile({task,target:'auto'}))
+  const pro=compile({task,target:'v4pro'})
+  assert.equal(pro.model,'deepseek-ai/DeepSeek-V4-Pro-0813')
+  assert.equal(pro.thinking.type,'disabled')
+  const [missing]=mcp([call('dsh_ask',{task,target:'v4pro'})])
+  assert.equal(missing.result.isError,true)
+  const [local]=mcp([call('dsh_ask',{task,target:'local'})],`
+    if(url!=='http://127.0.0.1:11582/api/chat'||opts.headers.authorization)process.exit(99)
+    return Response.json({model:'dsh-lfm3:latest',message:{content:'ok'}})`)
+  assert.equal(local.result.structuredContent.answer,'ok')
+  for (const payload of [{model:free.model,usage:{cost:1}},{model:'other',usage:{cost:0}},{model:free.model}]) {
+    const [item]=mcp([call('dsh_ask',{task})],'return Response.json('+JSON.stringify({...payload,choices:[{message:{content:'unexpected'}}]})+')','sk-or-test-only-fake')
+    assert.equal(item.result.isError,true)
+  }
+})
+
+test('V4 Pro uses only the dedicated token and endpoint', () => {
+  const dir = mkdtempSync(join(home,'pro-'))
+  const proc = spawnSync(process.execPath, ['--import','data:text/javascript,'+encodeURIComponent(`
+    globalThis.fetch=async(url,opts)=>{
+      const m=JSON.parse(opts.body)
+      if(url!=='https://api-inference.modelscope.cn/v1/chat/completions'||opts.headers.authorization!=='Bearer ms-test-only'||m.provider||m.max_tokens!==384) process.exit(99)
+      return Response.json({model:m.model,choices:[{message:{content:'ok'}}]})
+    }`),file,'ask','--target','v4pro'],{input:task,encoding:'utf8',env:{HOME:dir,MODELSCOPE_TOKEN:'ms-test-only'}})
+  assert.equal(proc.stdout.trim(),'ok',proc.stderr)
 })

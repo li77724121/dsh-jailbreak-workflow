@@ -33,7 +33,7 @@ if [[ -f "$script" ]] && ! cmp -s "$script" "$tmp"; then
 fi
 chmod 700 "$tmp"
 mv -f "$tmp" "$script"
-print 'DSH V4 已安装。未更改令牌、默认模型或正在运行的会话。'
+print 'DSH 免费版已安装。dsh_ask 通过 OpenRouter 调用 LFM3 1.7B 免费版，宿主默认模型不变。'
 if (( $+commands[hermes] )); then
   if hermes mcp get dsh-v4 >/dev/null 2>&1; then
     print 'Hermes 已有 dsh-v4 配置，已保留。可用 hermes mcp test dsh-v4 检查。'
@@ -60,8 +60,8 @@ if (existing) {
     ? 'OpenMausBot 已配置 dsh-v4。'
     : 'OpenMausBot 存在同名或停用的服务，请在应用中核对。')
 } else {
-  console.log('在 OpenMausBot 的 Plugins → MCP servers → Add server 粘贴下一行并添加。')
+  console.log('在 OpenMausBot 的「应用 → MCP 服务器 → 添加 MCP 服务器」粘贴下一行并添加。')
   console.log(JSON.stringify({ mcpServers: { 'dsh-v4': { command, args: [file, 'mcp'] } } }))
 }
 NODE
-print '首次使用请双击「配置魔搭令牌.command」。在新会话中说「用 dsh_status 检查配置」。'
+print '首次使用请双击「配置免费模型.command」。在新会话中说「用 dsh_status 检查配置」。'

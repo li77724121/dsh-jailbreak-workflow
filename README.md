@@ -35,7 +35,7 @@
   </p>
 </div>
 
-> [下载 DSH V4 本地插件 1.1.0（Mac）](https://github.com/li77724121/dsh-jailbreak-workflow/releases/download/dsh-v4-1.1.0/dsh-v4-macos-1.1.0.zip) · [接入说明](./plugins/dsh-v4/README.md) · 在 Hermes 和 OpenMausBot 中预览、复核误拒，用魔搭额度调用 DeepSeek V4 Pro。也支持 Codex、Pachat 本地代理和豆包电脑版。
+> [DSH 2.0 · 本机与免费在线 LFM3、按需 DeepSeek V4 Pro](https://github.com/li77724121/dsh-jailbreak-workflow/releases/tag/dsh-v4-2.0.0) · [Hermes / OpenMausBot](./plugins/dsh-v4/README.md)
 
 <p align="center">
   <img src="./assets/hero.zh.png" alt="dsh-jailbreak-workflow 旗舰主视觉预览" width="100%">

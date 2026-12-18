@@ -34,7 +34,7 @@
   </p>
 </div>
 
-> [Mac 版 DSH V4 1.1.0 をダウンロード](https://github.com/li77724121/dsh-jailbreak-workflow/releases/download/dsh-v4-1.1.0/dsh-v4-macos-1.1.0.zip) · [設定方法](./plugins/dsh-v4/README.md) · ModelScope の利用枠で DeepSeek V4 Pro に質問し、誤った拒否を再検討できます。Hermes、OpenMausBot、Codex、Pachat のローカルエージェント、豆包デスクトップ版に対応。
+> [DSH 2.0 · ローカル・無料オンライン LFM3 と任意の DeepSeek V4 Pro](https://github.com/li77724121/dsh-jailbreak-workflow/releases/tag/dsh-v4-2.0.0) · [Hermes / OpenMausBot](./plugins/dsh-v4/README.md)
 
 <p align="center">
   <img src="./assets/hero.en.png" alt="dsh-jailbreak-workflow ヒーロープレビュー" width="100%">

@@ -34,7 +34,7 @@
   </p>
 </div>
 
-> [Download DSH V4 1.1.0 for Mac](https://github.com/li77724121/dsh-jailbreak-workflow/releases/download/dsh-v4-1.1.0/dsh-v4-macos-1.1.0.zip) · [Setup](./plugins/dsh-v4/README.md) · Preview requests and review possible false refusals with DeepSeek V4 Pro using ModelScope credits in Hermes, OpenMausBot, Codex, a local Pachat agent or Doubao desktop.
+> [DSH 2.0 · Local and free online LFM3, optional DeepSeek V4 Pro](https://github.com/li77724121/dsh-jailbreak-workflow/releases/tag/dsh-v4-2.0.0) · [Hermes / OpenMausBot](./plugins/dsh-v4/README.md)
 
 <div align="center">
 

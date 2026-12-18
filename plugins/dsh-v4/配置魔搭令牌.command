@@ -27,4 +27,4 @@ print -r -- "$secret" > "$tmp"
 unset secret
 chmod 600 "$tmp"
 mv -f "$tmp" "$dir/token"
-print '已保存。可在已接入的客户端输入「用 DSH V4 回答：1+1 等于几？」。'
+print '已保存。可在已接入的客户端输入「用 dsh_ask 指定 target=v4pro 回答：1+1 等于几？」。'
